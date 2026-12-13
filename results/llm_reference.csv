@@ -1,0 +1,6 @@
+seat,win_rate,ci95,games
+coin-flipper,0.0288,0.0023,20000
+Counter,0.272,0.0062,20000
+No tools,0.2014,0.0056,20000
+Honest + Count + Memory,0.2866,0.0063,20000
+Shark,0.3836,0.0067,20000

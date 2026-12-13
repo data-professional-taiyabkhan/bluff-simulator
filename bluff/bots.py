@@ -26,6 +26,12 @@ class Bot:
     def observe(self, event):
         pass
 
+    def full_circle(self, view):
+        """Turn came back to me as the round's opener with no check.
+        Return cards to keep playing the same rank on top, or None to discard and open fresh."""
+        real = self.real_cards(view, view.rank)
+        return real[:4] if real else None
+
     # helpers shared by the bots
     @staticmethod
     def real_cards(view, rank):
@@ -76,6 +82,9 @@ class RandomBot(Bot):
         if self.rng.random() < 0.5:
             return None
         return self._cards(view, view.rank)
+
+    def full_circle(self, view):
+        return self._cards(view, view.rank) if self.rng.random() < 0.5 else None
 
 
 # ------------------------------------------------------------------ Honest
@@ -216,4 +225,157 @@ class MemoryBot(CounterBot):
         return rank, self.real_cards(view, rank)[:4]
 
 
-ALL_BOTS = {b.name: b for b in (RandomBot, HonestBot, CounterBot, MemoryBot)}
+# ------------------------------------------------------------------ Toolkit
+class ToolkitBot(Bot):
+    """One player whose skills are switches. Any combination of four tools:
+
+      honest  never bluffs: plays real cards or skips (only an unavoidable opening is a lie)
+      count   counts its own cards: calls claims that are impossible given what it holds
+              (plus revealed cards it remembers, if memory is on), and always checks a last card
+      memory  remembers the table: who skipped on which rank, revealed cards and who picked
+              them up, and each player's record of lies; checks when a claim looks too likely a lie
+      trick   once in a while, opening a round while holding k of a rank (k = 2 to 4), claims
+              exactly k of that rank with k OTHER cards and keeps the real ones back. Counting can
+              never prove it, because k plus the other players' 4 - k makes exactly 4. If nobody
+              checks and it comes back round, the real ones go on top as a trap.
+
+    Without tools it plays real cards when it has them, bluffs one card while the pile is small,
+    and checks on a 10% hunch. ToolkitBot(count=True) plays exactly like CounterBot and
+    ToolkitBot(count=True, memory=True) exactly like MemoryBot.
+    """
+    gut_check = 0.10
+    bluff_pile_limit = 6
+    threshold = 0.55
+    trick_rate = 0.5
+
+    def __init__(self, honest=False, count=False, memory=False, trick=False, name=None):
+        self.honest, self.count, self.memory, self.trick = honest, count, memory, trick
+        self.name = name or self.label(honest, count, memory, trick)
+
+    @staticmethod
+    def label(honest, count, memory, trick=False):
+        tools = [t for t, on in (('Honest', honest), ('Count', count), ('Memory', memory), ('Trick', trick)) if on]
+        return ' + '.join(tools) if tools else 'No tools'
+
+    def reset(self, me, n, rng):
+        super().reset(me, n, rng)
+        self.lacks = defaultdict(set)
+        self.known = defaultdict(Counter)
+        self.checked = Counter()
+        self.lies = Counter()
+        self.caught = 0
+        self.trick_rank = None
+
+    # ---------------------------------------------------------------- what it remembers
+    def observe(self, event):
+        kind = event[0]
+        if kind == 'check':
+            _, checker, target, rank, truthful, revealed, loser, pile_n = event[:8]
+            if target == self.me and not truthful:
+                self.caught += 1
+            self.trick_rank = None
+            if self.memory:
+                self.checked[target] += 1
+                if not truthful:
+                    self.lies[target] += 1
+                for r in revealed:
+                    self.known[loser][r] += 1
+                self.lacks[loser].clear()
+        elif kind == 'discard':
+            self.trick_rank = None
+        elif not self.memory:
+            return
+        elif kind == 'skip':
+            self.lacks[event[1]].add(event[2])
+        elif kind == 'play':
+            _, p, rank, count = event[:4]
+            self.known[p][rank] -= min(count, self.known[p][rank])
+
+    def lie_probability(self, view):
+        p, rank, count = view.last_play
+        score = (self.lies[p] + 1) / (self.checked[p] + 3)
+        if rank in self.lacks[p]:
+            score += 0.35
+        if count >= 3:
+            score += 0.15
+        if count == 4:
+            score += 0.10
+        if self.known[p][rank] >= count:
+            score = 0.02
+        return min(score, 0.99)
+
+    # ---------------------------------------------------------------- checking
+    def challenge(self, view):
+        p, rank, count = view.last_play
+        if self.count:
+            seen = view.my_count(rank)
+            if self.memory:
+                seen += sum(self.known[q][rank] for q in range(self.n) if q not in (p, self.me))
+            if count + seen > 4:
+                return True
+            if view.hand_sizes[p] == 0:
+                return True
+        if self.memory:
+            return self.lie_probability(view) >= self.threshold
+        return self.rng.random() < self.gut_check
+
+    # ---------------------------------------------------------------- playing
+    def _safe_to_bluff(self, view):
+        if view.pile_count > self.bluff_pile_limit:
+            return False
+        if self.memory:
+            nxt = view.next_player
+            if self.known[nxt][view.rank] >= 2 or view.hand_sizes[nxt] <= 2:
+                return False
+        return True
+
+    def play_or_skip(self, view):
+        real = self.real_cards(view, view.rank)
+        if real:
+            return real[:4]
+        if self.honest or not self._safe_to_bluff(view):
+            return None
+        return [self.spare_card(view, view.rank)]
+
+    def open_round(self, view, forced_rank=None):
+        counts = Counter(r for _, r in view.hand)
+        if forced_rank:
+            rank = forced_rank
+        elif self.memory:
+            top = max(counts.values())
+            candidates = [r for r, c in counts.items() if c == top]
+            rank = min(candidates, key=lambda r: sum(self.known[q][r] for q in range(self.n) if q != self.me))
+        else:
+            rank = self.best_rank(view)
+        k = counts[rank]
+        if self.trick and self.caught == 0 and k >= 2:
+            junk = sorted((c for c in view.hand if c[1] != rank), key=lambda c: (counts[c[1]], RANKS.index(c[1])))
+            if len(junk) >= k and self.rng.random() < self.trick_rate:
+                self.trick_rank = rank
+                return rank, junk[:k]            # claims k of the rank, puts down k other cards
+        real = self.real_cards(view, rank)
+        return rank, (real[:4] if real else [self.spare_card(view, rank)])
+
+    def full_circle(self, view):
+        if self.trick and view.rank == self.trick_rank:
+            self.trick_rank = None
+            real = self.real_cards(view, view.rank)
+            if real:
+                return real[:4]                  # the real ones go on top: the trap
+        return super().full_circle(view)
+
+
+class TricksterBot(ToolkitBot):
+    """Counting plus the trick (kept so older notebooks still run)."""
+    def __init__(self):
+        super().__init__(count=True, trick=True, name='Trickster')
+
+
+class FullKitBot(ToolkitBot):
+    """Honesty + counting + memory: Taiyab's candidate for the strongest player."""
+    def __init__(self):
+        super().__init__(honest=True, count=True, memory=True, name='Full kit')
+
+
+ALL_BOTS = {'Random': RandomBot, 'Honest': HonestBot, 'Counter': CounterBot, 'Memory': MemoryBot,
+            'Trickster': TricksterBot, 'Full kit': FullKitBot}

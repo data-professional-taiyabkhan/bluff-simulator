@@ -3,7 +3,7 @@ import csv
 import os
 import time
 
-from bluff import RandomBot, HonestBot, CounterBot, MemoryBot
+from bluff import RandomBot, HonestBot, CounterBot, MemoryBot, TricksterBot
 from bluff.experiments import run
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'results')
@@ -29,16 +29,16 @@ t0 = time.time()
 
 # 1. One player of each kind vs three coin-flippers (the original game's logic)
 exp1 = []
-for cls in (RandomBot, HonestBot, CounterBot, MemoryBot):
-    rows, steps = run([(cls.name, cls)] + [(f'Random{i}', RandomBot) for i in range(3)], games=N, seed=1)
+for cls in (RandomBot, HonestBot, CounterBot, MemoryBot, TricksterBot):
+    rows, steps = run([(cls().name, cls)] + [(f'Random{i}', RandomBot) for i in range(3)], games=N, seed=1)
     r = rows[0]
     r['avg_turns'] = steps
     exp1.append(r)
-    print(f"[1] {cls.name:8s} vs 3 Random: win {r['win_rate']:.1%} ± {r['ci95']:.1%}")
+    print(f"[1] {cls().name:9s} vs 3 Random: win {r['win_rate']:.1%} ± {r['ci95']:.1%}")
 save('exp1_one_vs_three_random.csv', exp1)
 
-# 2. All four kinds at one table
-rows, steps = run([(c.name, c) for c in (RandomBot, HonestBot, CounterBot, MemoryBot)], games=2 * N, seed=2)
+# 2. All five kinds at one 5-player table (fair share 20%)
+rows, steps = run([(c().name, c) for c in (RandomBot, HonestBot, CounterBot, MemoryBot, TricksterBot)], games=2 * N, seed=2)
 for r in rows:
     print(f"[2] {r['player']:8s} win {r['win_rate']:.1%} ± {r['ci95']:.1%}  check acc {r['check_accuracy']:.0%}  "
           f"bluff {r['bluff_rate']:.0%}  caught {r['caught_rate']:.0%}  checks/game {r['checks_per_game']:.2f}")
@@ -68,5 +68,14 @@ for n in range(3, 9):
                  'lift': r['win_rate'] * n})
     print(f"[4] {n} players: Memory win {r['win_rate']:.1%} vs fair {1/n:.1%}  ({r['win_rate']*n:.1f}x)")
 save('exp4_table_size.csv', exp4)
+
+# 5. Does the trick pay? Trickster = Counter + the fake-four trick. Same opponents, with and without the trick.
+exp5 = []
+for opp in (RandomBot, CounterBot, MemoryBot):
+    for me in (CounterBot, TricksterBot):
+        rows, steps = run([(me().name, me)] + [(f'{opp().name}{i}', opp) for i in range(3)], games=N, seed=5)
+        exp5.append({'player': me().name, 'opponents': opp().name, 'win_rate': rows[0]['win_rate'], 'ci95': rows[0]['ci95']})
+        print(f"[5] {me().name:9s} vs 3 {opp().name:7s}: win {rows[0]['win_rate']:.1%} ± {rows[0]['ci95']:.1%}")
+save('exp5_trick.csv', exp5)
 
 print(f"done in {time.time()-t0:.0f}s")

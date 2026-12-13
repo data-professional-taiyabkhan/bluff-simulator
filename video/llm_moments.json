@@ -1,0 +1,62 @@
+{
+  "source": "Real decisions from results/llm_runs/*.jsonl. Each moment names the file, game and event index so it can be checked.",
+  "moments": [
+    {
+      "file": "google__gemini-3.5-flash-lite.jsonl", "game": 0, "event": 8,
+      "model_label": "Gemini 3.5 Flash-Lite",
+      "title": "Gemini 3.5 Flash-Lite plays",
+      "seats": ["Shark", "Coin-flipper", "Gemini 3.5 Flash-Lite", "Counter"],
+      "counts": [12, 7, 12, 12], "actor": 2, "pile": 3,
+      "claim": "Coin-flipper claims 3 fives", "rank": "5",
+      "revealed": ["J", "5", "9"], "truthful": false,
+      "headline": "It counts its own cards and checks",
+      "why": "P1 claimed 3 fives, and I hold two fives, making 5 total. It's a guaranteed lie.",
+      "outcome": "LIE. The coin-flipper picks up. Gemini went on to win this game.",
+      "good": true, "seconds": 5.0, "quote_at": 0.25, "reveal_at": 1.6
+    },
+    {
+      "file": "anthropic__claude-haiku-5.5.jsonl", "game": 0, "event": 29,
+      "model_label": "Claude Haiku 5.5",
+      "title": "Claude Haiku 5.5 plays",
+      "seats": ["Shark", "Coin-flipper", "Claude Haiku 5.5", "Counter"],
+      "counts": [8, 19, 3, 10], "actor": 2, "pile": 7,
+      "claim": "Coin-flipper claims 3 fours", "rank": "4",
+      "revealed": ["4", "5", "8"], "truthful": false,
+      "headline": "It remembers every claim this round",
+      "why": "Only four 4s exist, and claims already total seven, so P1's three 4s are very likely a lie.",
+      "outcome": "LIE. The coin-flipper picks up 7 cards. Haiku went on to win this game.",
+      "good": true, "seconds": 5.0, "quote_at": 0.25, "reveal_at": 1.6
+    },
+    {
+      "file": "openai__gpt-6-luna.jsonl", "game": 6, "event": 8,
+      "model_label": "GPT-6 Luna",
+      "title": "GPT-6 Luna plays",
+      "seats": ["Coin-flipper", "Counter", "GPT-6 Luna", "Shark"],
+      "counts": [16, 12, 11, 10], "actor": 2, "pile": 3,
+      "claim": "Counter claims 1 eight", "rank": "8",
+      "revealed": ["8"], "truthful": true,
+      "headline": "It gets the logic backwards",
+      "why": "I hold no 8s, so P1's claim is certainly false and checking makes them pick up the pile.",
+      "outcome": "TRUE. Holding no 8s makes the claim more likely, not less. Luna picks up the pile.",
+      "good": false, "seconds": 5.2, "quote_at": 0.25, "reveal_at": 1.7
+    },
+    {
+      "file": "google__gemini-3.5-flash-lite.jsonl", "game": 30, "event": 27,
+      "model_label": "Gemini 3.5 Flash-Lite",
+      "title": "The Shark's trick, live",
+      "story": [["1. The Shark opens with 3 Queens. Really a 2, 3 and 4.", 0.2],
+                ["2. Nobody checks. Back to the Shark: 3 real Queens on top.", 1.5]],
+      "seats": ["Shark", "Gemini 3.5 Flash-Lite", "Coin-flipper", "Counter"],
+      "counts": [5, 10, 10, 19], "actor": 1, "pile": 8,
+      "claim": "Shark claims 3 more Queens", "rank": "Q",
+      "revealed": ["Q", "Q", "Q"], "truthful": true,
+      "headline": "Gemini does the maths and checks",
+      "why": "P0 already played 3 Queens and just claimed 3 more, making 6 total which is impossible.",
+      "outcome": "TRUE. Gemini picks up all 8 cards, the fakes included. The Shark won this game.",
+      "good": false, "seconds": 7.6, "quote_at": 2.6, "reveal_at": 4.2
+    }
+  ],
+  "ladder_caption": ["The best AI matched a simple counting bot. None came near the Shark.",
+                     "The AIs called bluff 7 to 10 times a game and were wrong 2 times in 3. The bots called about once."],
+  "close_line": "Three AIs explained every move, and still called bluff too often."
+}

@@ -1,0 +1,13 @@
+field,tool,effect_pts
+casual,honest,-0.95
+casual,count,16.24
+casual,memory,32.8
+casual,trick,-3.54
+typical,honest,-3.4
+typical,count,4.29
+typical,memory,-0.62
+typical,trick,7.43
+sharp,honest,-2.28
+sharp,count,0.58
+sharp,memory,1.22
+sharp,trick,4.1

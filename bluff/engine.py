@@ -7,7 +7,8 @@ House rules (Taiyab's table):
 - A check reveals only the last play. The liar (or, if it was true, the checker)
   picks up the WHOLE pile. The winner of the check opens a fresh round.
 - If the turn comes all the way back to the round's opener with no check,
-  the pile is discarded and that player opens a fresh round.
+  that player chooses: discard the pile and open a fresh round, or keep
+  playing the same rank on top of the pile (the "second four aces" trick).
 - You win when you have played your last card and the next player does not
   catch it as a lie.
 
@@ -133,9 +134,9 @@ class Game:
                 return self._result(None, steps)
             last_p, last_rank, last_cards = self.pile[-1]
 
-            # 1. CHECK?
+            # 1. CHECK? (never your own play: if everyone skipped back to you, you can't check yourself)
             view = View(self, turn)
-            if self.bots[turn].challenge(view):
+            if last_p != turn and self.bots[turn].challenge(view):
                 truthful = all(r == last_rank for _, r in last_cards)
                 loser = turn if truthful else last_p
                 pile = self.pile_cards()
@@ -161,8 +162,15 @@ class Game:
                 winner = last_p
                 break
 
-            # 2. Full circle: discard and open fresh.
+            # 2. Full circle: back to the opener with no check.
+            #    They either keep playing the same rank on top, or discard and open fresh.
             if turn == self.round_starter:
+                cards = self.bots[turn].full_circle(view)
+                if cards:
+                    self.emit(('continue', turn, self.rank))
+                    self._play(turn, self.rank, cards)
+                    turn = self.next_of(turn)
+                    continue
                 self.discard.extend(self.pile_cards())
                 self.emit(('discard', turn, sum(len(c) for _, _, c in self.pile)))
                 self.pile = []

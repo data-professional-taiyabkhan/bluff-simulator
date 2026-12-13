@@ -1,0 +1,4 @@
+model,player,games,wins,win_rate,ci_low,ci_high,shark_win_rate,counter_win_rate,random_win_rate,checks_per_game,check_accuracy,bluff_rate,caught_rate,decisions,fallbacks,cost_usd,avg_seconds_per_game
+anthropic/claude-haiku-5.5,Claude Haiku 5.5,100,24,0.24,0.1669,0.3323,0.42,0.34,0.0,7.11,0.364,0.003,1.0,1726,1,0.7018,74.8
+google/gemini-3.5-flash-lite,Gemini 3.5 Flash-Lite,100,14,0.14,0.0853,0.2214,0.46,0.4,0.0,9.63,0.36,0.025,0.25,1704,0,1.3946,25.6
+openai/gpt-6-luna,GPT-6 Luna,100,16,0.16,0.101,0.2442,0.45,0.39,0.0,6.91,0.373,0.083,0.444,1699,4,0.53,62.1

@@ -1,3 +1,13 @@
+# secrets: never commit
+.env
+.env.*
+*.env
+
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+results/llm_runs/*.jsonl.tmp
+
+# scratch from setting up the AI runs (broken first attempt, model price list)
+results/llm_runs/_pilot_discarded/
+results/llm_runs/openrouter_models.json

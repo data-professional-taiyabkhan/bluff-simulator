@@ -118,7 +118,7 @@ def run_game(n, seed=None, verbose=True):
             raise RuntimeError("game did not finish")
 
         # ---- 1. the player whose turn it is may CHECK the last play ----
-        if decide() and decide():   # 25% check, same as the original
+        if last_player != turn and decide() and decide():   # 25% check; never your own play
             liar = any(c[1] != curr_card for c in deck[-1])
             loser = last_player if liar else turn          # FIX: the person who PLAYED, not the last skipper
             pile = whole_pile(deck)                         # FIX: loser takes the WHOLE pile
@@ -146,7 +146,16 @@ def run_game(n, seed=None, verbose=True):
             winner = last_player
             break
 
-        # ---- 2. full circle: back to the round starter with no check -> discard, fresh round ----
+        # ---- 2. full circle: back to the round starter with no check ----
+        #      they either keep playing the same card on top, or discard and open a fresh round
+        if turn == round_starter and decide():
+            continue_game(players, curr_card, turn, curr_dec)
+            deck.append(curr_dec); curr_dec = []
+            last_player = turn
+            if verbose:
+                print(f"Back to Player {turn}: keeps going, claiming {len(deck[-1])} more x {curr_card}: {deck[-1]}")
+            turn = next_player(players, turn)
+            continue
         if turn == round_starter:
             discard.extend(whole_pile(deck))
             if verbose:
